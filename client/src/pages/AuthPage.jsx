@@ -20,7 +20,7 @@ export default function AuthPage() {
     setMessage("");
   };
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     const cleanEmail = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -39,8 +39,12 @@ export default function AuthPage() {
       setMessage("The passwords do not match.");
       return;
     }
-    signIn(cleanEmail, remember, mode === "register" ? name : "");
-    navigate("/dashboard");
+    try {
+      await signIn(cleanEmail, remember, mode === "register" ? name : "", mode);
+      navigate("/dashboard");
+    } catch (requestError) {
+      setMessage(requestError.message || "Could not start your demo session. Check that the API is running.");
+    }
   };
 
   return (
@@ -62,7 +66,7 @@ export default function AuthPage() {
             <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "selected" : ""} onClick={() => changeMode("register")}>Register</button>
           </div>
           <h2>{mode === "login" ? "Welcome back 👋" : "Create your account ✨"}</h2>
-          <p className="auth-subtitle">{mode === "login" ? "Log in to continue your study plan · Demo only" : "Set up your demo profile · No password is stored"}</p>
+          <p className="auth-subtitle">Demo account sign-in · passwords are not stored and this is not production authentication</p>
           <form className="auth-form" onSubmit={submit} noValidate>
             {mode === "register" && <label>Name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></label>}
             <label>Email<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="harshit@student.com" /></label>

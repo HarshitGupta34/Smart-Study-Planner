@@ -36,7 +36,7 @@ export default function Sidebar({ isOpen, onNavigate }) {
         <div className="user-avatar">{(user?.name || "H").charAt(0).toUpperCase()}</div>
         <div className="sidebar-user-copy">
           <strong>{user?.name || "Student"}</strong>
-          <span>Demo account</span>
+          <span>Single-user demo</span>
         </div>
         <button className="signout-button" type="button" onClick={handleSignOut} aria-label="Sign out" title="Sign out">↪</button>
       </div>

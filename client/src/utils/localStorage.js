@@ -1,22 +1,4 @@
-const PLANNER_KEY = "smart-study-planner.demo.v1";
 const AUTH_KEY = "smart-study-planner.auth.v1";
-
-export function readPlannerState() {
-  try {
-    const stored = localStorage.getItem(PLANNER_KEY);
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function writePlannerState(state) {
-  try {
-    localStorage.setItem(PLANNER_KEY, JSON.stringify(state));
-  } catch {
-    // Keep the demo usable when browser storage is disabled or full.
-  }
-}
 
 export function readDemoUser() {
   try {

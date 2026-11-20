@@ -11,7 +11,7 @@ const dateString = (date) => {
   return `${year}-${month}-${day}`;
 };
 
-export function generateSchedule(tasks, availability, subjects) {
+export function generateSchedule(tasks, availability, subjects, completedSessions = []) {
   const today = new Date();
   today.setHours(12, 0, 0, 0);
   const startOfWeek = new Date(today);
@@ -26,9 +26,16 @@ export function generateSchedule(tasks, availability, subjects) {
     return { day: index, date: dateString(day), freeMinutes: isPast ? 0 : Math.max(0, Math.round(Number(configured) * 60)), cursor: DAY_START_MINUTE };
   });
 
+  const completedMinutesByTask = new Map();
+  for (const session of completedSessions) {
+    if (session.status !== "completed" || !session.taskId) continue;
+    completedMinutesByTask.set(session.taskId, (completedMinutesByTask.get(session.taskId) ?? 0) + Number(session.actualMinutes ?? session.durationMinutes ?? 0));
+  }
+
   const pending = tasks
     .filter((task) => task.status !== "Completed")
-    .map((task) => ({ ...task, remaining: Math.max(15, Number(task.estimatedMinutes) || 45) }))
+    .map((task) => ({ ...task, remaining: Math.max(0, Math.max(15, Number(task.estimatedMinutes) || 45) - (completedMinutesByTask.get(task.id) ?? 0)) }))
+    .filter((task) => task.remaining > 0)
     .sort((a, b) => {
       const priorityDifference = (PRIORITY_WEIGHT[a.priority] ?? 3) - (PRIORITY_WEIGHT[b.priority] ?? 3);
       if (priorityDifference !== 0) return priorityDifference;
