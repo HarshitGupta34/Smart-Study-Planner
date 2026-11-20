@@ -14,7 +14,7 @@ export default function DashboardPage() {
   const [todayLabel] = useState(() => formatDate(new Date()));
   const navigate = useNavigate();
   const { user } = useDemoAuth();
-  const { subjects, tasks, exams, generatedSchedule, demoMetrics, updateTask } = usePlanner();
+  const { subjects, tasks, exams, generatedSchedule, updateTask } = usePlanner();
   const today = dateFromToday();
   const todaySessions = generatedSchedule?.sessions.filter((session) => session.date === today).sort((a, b) => a.startMinute - b.startMinute) ?? [];
   const pendingTasks = tasks.filter((task) => task.status !== "Completed");
@@ -33,7 +33,7 @@ export default function DashboardPage() {
         <StatCard tone="green" value={`${Math.floor(todayMinutes / 60)}h ${todayMinutes % 60}m`} label="Today's study plan" />
         <StatCard tone="yellow" value={pendingTasks.length} label="Pending tasks" />
         <StatCard tone="pink" value={upcomingExams.length} label="Upcoming exams" />
-        <StatCard tone="blue" value={demoMetrics.priorCompletedTasks + tasks.filter((task) => task.status === "Completed").length} label="Tasks completed" />
+        <StatCard tone="blue" value={tasks.filter((task) => task.status === "Completed").length} label="Tasks completed" />
       </section>
 
       <section className="dashboard-top-grid">
@@ -70,12 +70,12 @@ export default function DashboardPage() {
       <article className="panel pending-panel">
         <div className="panel-title-row"><h2><span aria-hidden="true">✅</span> Pending Tasks</h2><button className="panel-link" type="button" onClick={() => navigate("/tasks-exams")}>See all →</button></div>
         {pendingTasks.length ? <div className="pending-grid">{pendingTasks.slice(0, 6).map((task) => <label className="pending-item" key={task.id}>
-          <input type="checkbox" checked={task.status === "Completed"} onChange={(event) => updateTask(task.id, { status: event.target.checked ? "Completed" : "Pending" })} />
+          <input type="checkbox" checked={task.status === "Completed"} onChange={(event) => updateTask(task.id, { status: event.target.checked ? "Completed" : "Pending" }).catch(() => {})} />
           <span className="pending-copy"><strong className={task.status === "Completed" ? "task-done" : ""}>{task.title}</strong><small>Due {task.dueDate === today ? "Today" : formatShortDate(task.dueDate)}</small></span>
           <span className={`priority-pill priority-${task.priority.toLowerCase()}`}>{task.priority}</span>
         </label>)}</div> : <div className="empty-state compact"><strong>All caught up!</strong><span>You have no pending tasks.</span></div>}
       </article>
-      <p className="demo-disclaimer">Demo planner · Your changes are saved in this browser only.</p>
+      <p className="demo-disclaimer">Dashboard data is loaded from the local MySQL database.</p>
     </>
   );
 }
