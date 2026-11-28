@@ -1,22 +1,15 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/$/, "");
-const AUTH_KEY = "smart-study-planner.auth.v1";
-
-function currentUserId() {
-  try {
-    const stored = localStorage.getItem(AUTH_KEY) ?? sessionStorage.getItem(AUTH_KEY);
-    return stored ? JSON.parse(stored)?.id : undefined;
-  } catch {
-    return undefined;
-  }
-}
+import { readDemoAuth } from "./localStorage.js";
 
 export async function apiRequest(path, options = {}) {
+  const auth = readDemoAuth();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(currentUserId() ? { "X-User-Id": currentUserId() } : {}),
       ...options.headers,
+      ...(auth?.user?.id ? { "X-User-Id": auth.user.id } : {}),
+      ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
     },
   });
 

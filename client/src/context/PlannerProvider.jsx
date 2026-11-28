@@ -44,7 +44,7 @@ export function PlannerProvider({ children }) {
           availability,
           sessions,
           generatedSchedule: {
-            sessions: sessions.filter((session) => session.source === "generated" && session.status !== "cancelled"),
+            sessions: sessions.filter((session) => session.source === "generated"),
             unscheduled: [],
             appliedRules,
           },
@@ -131,11 +131,11 @@ export function PlannerProvider({ children }) {
     });
   };
 
-  const completeSession = (id) => {
-    const session = state.sessions.find((entry) => entry.id === id);
-    const status = session?.status === "completed" ? "planned" : "completed";
-    return mutate(() => apiRequest(`/study-sessions/${id}`, { method: "PUT", body: jsonBody({ status }) }));
-  };
+  const updateSessionStatus = (sessionId, status, actualMinutes) => mutate(() => apiRequest(`/schedule/sessions/${sessionId}`, {
+    method: "PATCH",
+    body: jsonBody({ status, ...(actualMinutes === undefined ? {} : { actualMinutes }) }),
+  }));
+  const rescheduleMissedSessions = () => mutate(() => apiRequest("/schedule/reschedule-missed", { method: "POST", body: jsonBody({}) }));
 
   const value = {
     ...state,
@@ -156,7 +156,8 @@ export function PlannerProvider({ children }) {
     deleteExam,
     updateAvailability,
     createSchedule,
-    completeSession,
+    updateSessionStatus,
+    rescheduleMissedSessions,
   };
 
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;

@@ -28,7 +28,7 @@ export default function AuthPage() {
       return;
     }
     if (password.length < 8) {
-      setMessage("Use at least 8 characters for the demo password.");
+      setMessage("Use at least 8 characters for your password.");
       return;
     }
     if (mode === "register" && !name.trim()) {
@@ -40,7 +40,7 @@ export default function AuthPage() {
       return;
     }
     try {
-      await signIn(cleanEmail, remember, mode === "register" ? name : "", mode);
+      await signIn({ email: cleanEmail, password, displayName: name, mode });
       navigate("/dashboard");
     } catch (requestError) {
       setMessage(requestError.message || "Could not start your demo session. Check that the API is running.");
@@ -66,7 +66,7 @@ export default function AuthPage() {
             <button type="button" role="tab" aria-selected={mode === "register"} className={mode === "register" ? "selected" : ""} onClick={() => changeMode("register")}>Register</button>
           </div>
           <h2>{mode === "login" ? "Welcome back 👋" : "Create your account ✨"}</h2>
-          <p className="auth-subtitle">Demo account sign-in · passwords are not stored and this is not production authentication</p>
+          <p className="auth-subtitle">{mode === "login" ? "Sign in to your study plan." : "Create an account to start planning."}</p>
           <form className="auth-form" onSubmit={submit} noValidate>
             {mode === "register" && <label>Name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></label>}
             <label>Email<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="harshit@student.com" /></label>
