@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const { user } = useDemoAuth();
   const { subjects, tasks, exams, generatedSchedule, updateTask } = usePlanner();
   const today = dateFromToday();
-  const todaySessions = generatedSchedule?.sessions.filter((session) => session.date === today).sort((a, b) => a.startMinute - b.startMinute) ?? [];
+  const todaySessions = generatedSchedule?.sessions.filter((session) => session.date === today && session.status !== "cancelled").sort((a, b) => a.startMinute - b.startMinute) ?? [];
   const pendingTasks = tasks.filter((task) => task.status !== "Completed");
   const upcomingExams = exams.filter((exam) => exam.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const todayMinutes = todaySessions.reduce((sum, session) => sum + session.durationMinutes, 0);

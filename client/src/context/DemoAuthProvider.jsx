@@ -1,43 +1,47 @@
 import { useEffect, useState } from "react";
 import DemoAuthContext from "./DemoAuthContext.js";
-import { clearDemoUser, readDemoUser, writeDemoUser } from "../utils/localStorage.js";
+import { clearDemoAuth, readDemoAuth, writeDemoAuth } from "../utils/localStorage.js";
 import { apiRequest, jsonBody } from "../utils/api.js";
 
 export function DemoAuthProvider({ children }) {
-  const [user, setUser] = useState(readDemoUser);
+  const [auth, setAuth] = useState(readDemoAuth);
+  const user = auth?.user ?? null;
+  const token = auth?.token ?? null;
 
   useEffect(() => {
-    if (!user || user.id) return;
+    if (!user || token) return;
     let active = true;
-    apiRequest("/auth/session", { method: "POST", body: jsonBody({ email: user.email, displayName: user.name, mode: "login" }) })
-      .then(({ user: storedUser }) => {
+    apiRequest("/auth/login", { method: "POST", body: jsonBody({ email: user.email, password: "legacy-demo-session" }) })
+      .then((session) => {
         if (!active) return;
-        const userInfo = { ...storedUser, name: storedUser.displayName };
-        writeDemoUser(userInfo, true);
-        setUser(userInfo);
+        const userInfo = { ...session.user, name: session.user.displayName };
+        const nextAuth = { user: userInfo, token: session.token };
+        writeDemoAuth(nextAuth);
+        setAuth(nextAuth);
       })
       .catch(() => {
-        if (active) { clearDemoUser(); setUser(null); }
+        if (active) { clearDemoAuth(); setAuth(null); }
       });
     return () => { active = false; };
-  }, [user]);
+  }, [user, token]);
 
-  const signIn = async (email, remember = false, displayName = "", mode = "login") => {
-    const cleanEmail = email.trim().toLowerCase();
-    const { user: storedUser } = await apiRequest("/auth/session", {
+  const signIn = async ({ email, password, displayName = "", mode = "login" }) => {
+    const endpoint = mode === "register" ? "/auth/register" : "/auth/login";
+    const session = await apiRequest(endpoint, {
       method: "POST",
-      body: jsonBody({ email: cleanEmail, displayName: displayName.trim(), mode }),
+      body: jsonBody({ email: email.trim().toLowerCase(), password, ...(mode === "register" ? { displayName: displayName.trim() } : {}) }),
     });
-    const userInfo = { ...storedUser, name: storedUser.displayName };
-    writeDemoUser(userInfo, remember);
-    setUser(userInfo);
+    const userInfo = { ...session.user, name: session.user.displayName };
+    const nextAuth = { user: userInfo, token: session.token };
+    writeDemoAuth(nextAuth);
+    setAuth(nextAuth);
     return userInfo;
   };
 
   const signOut = () => {
-    clearDemoUser();
-    setUser(null);
+    clearDemoAuth();
+    setAuth(null);
   };
 
-  return <DemoAuthContext.Provider value={{ user, signIn, signOut }}>{children}</DemoAuthContext.Provider>;
+  return <DemoAuthContext.Provider value={{ user, token, signIn, signOut }}>{children}</DemoAuthContext.Provider>;
 }

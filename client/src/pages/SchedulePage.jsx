@@ -9,9 +9,10 @@ const timeLabel = (minute) => `${String(Math.floor(minute / 60)).padStart(2, "0"
 const durationLabel = (minutes) => `${Number.isInteger(minutes / 60) ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`}`;
 
 export default function SchedulePage() {
-  const { availability, updateAvailability, generatedSchedule, subjects, sessions, createSchedule, completeSession, loading } = usePlanner();
+  const { availability, updateAvailability, generatedSchedule, subjects, sessions, createSchedule, updateSessionStatus, rescheduleMissedSessions, loading } = usePlanner();
   const [notice, setNotice] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
   const weekDates = useMemo(() => {
     const today = toDate(dateFromToday());
     const monday = new Date(today);
@@ -48,10 +49,33 @@ export default function SchedulePage() {
     } finally { setGenerating(false); }
   };
 
+  const reschedule = async () => {
+    setRescheduling(true); setNotice("");
+    try {
+      const result = await rescheduleMissedSessions();
+      if (!result.missedCount) setNotice("No missed sessions to reschedule.");
+      else if (!result.rescheduledCount) setNotice("No available study hours could fit the missed sessions.");
+      else if (result.unscheduledMinutes) setNotice(`Rescheduled ${result.rescheduledCount} missed session${result.rescheduledCount === 1 ? "" : "s"}; ${result.unscheduledMinutes} minutes still need a study slot.`);
+      else setNotice(`Rescheduled ${result.rescheduledCount} missed session${result.rescheduledCount === 1 ? "" : "s"} into upcoming slots.`);
+    } catch (requestError) {
+      setNotice(`Missed sessions were not rescheduled: ${requestError.message}`);
+    } finally { setRescheduling(false); }
+  };
+
+  const changeStatus = async (session, status) => {
+    setNotice("");
+    try {
+      await updateSessionStatus(session.id, status);
+      setNotice(status === "completed" ? "Study session marked complete." : "Study session marked missed.");
+    } catch (requestError) {
+      setNotice(`Session status was not updated: ${requestError.message}`);
+    }
+  };
+
   const weekLabel = `${new Intl.DateTimeFormat("en", { day: "numeric", month: "short" }).format(toDate(weekDates[0]?.date ?? dateFromToday()))} – ${new Intl.DateTimeFormat("en", { day: "numeric", month: "short" }).format(toDate(weekDates[6]?.date ?? dateFromToday()))}`;
 
   return <>
-    <div className="page-heading"><div><h1>Your Study Schedule</h1><p>Week of {weekLabel} · generated from priority, deadlines and free hours</p></div><button type="button" className="primary-button" onClick={generate} disabled={loading || generating}>Generate Schedule</button></div>
+    <div className="page-heading"><div><h1>Your Study Schedule</h1><p>Week of {weekLabel} · generated from priority, deadlines and free hours</p></div><div className="schedule-header-actions"><button type="button" className="quiet-button" onClick={reschedule} disabled={loading || rescheduling}>Reschedule Missed</button><button type="button" className="primary-button" onClick={generate} disabled={loading || generating}>Generate Schedule</button></div></div>
     {notice && <p className="schedule-notice" role="status">{notice}</p>}
     <div className="schedule-page-layout">
       <aside className="schedule-side-column">
@@ -76,11 +100,11 @@ export default function SchedulePage() {
           <h2 className={day.isToday ? "today-column" : ""}><span>{day.label}</span><small>{day.number}</small></h2>
           <div className="day-session-list">{sessionsForDate(day.date).map((session) => {
             const subject = subjects.find((entry) => entry.id === session.subjectId);
-            const isGenerated = scheduled.some((entry) => entry.id === session.id);
             const colorIndex = Math.max(0, subjects.findIndex((entry) => entry.id === session.subjectId));
             return <article className={`session-card ${subjectColors[colorIndex % subjectColors.length]}${session.status === "completed" ? " session-complete" : ""}`} key={session.id}>
               <strong>{subject?.name ?? "Study"}</strong><span>{session.title}</span><small>{timeLabel(Number(session.startMinute))} · {durationLabel(Number(session.durationMinutes))}</small>
-              {isGenerated && <button type="button" className="session-done-button" disabled={loading} onClick={() => completeSession(session.id).catch(() => {})}>{session.status === "completed" ? "Done" : "Mark done"}</button>}
+              <span className={`session-status status-${session.status}`}>{session.status === "completed" ? "Completed" : session.status === "cancelled" ? "Missed / Cancelled" : "Planned"}</span>
+              {session.status === "planned" && <div className="session-actions"><button type="button" className="session-done-button" disabled={loading} onClick={() => changeStatus(session, "completed")}>Mark Complete</button><button type="button" className="session-skip-button" disabled={loading} onClick={() => changeStatus(session, "cancelled")}>Skip / Miss</button></div>}
             </article>;
           })}
           {!sessionsForDate(day.date).length && <div className="day-empty">{availability[day.day]?.hours > 0 ? "Open study time" : "Rest day"}</div>}
